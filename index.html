@@ -1,0 +1,635 @@
+<title>FDE Cycle Activity</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root {
+  /* dark navy/teal — IGCSE CS unit palette */
+  --bg: #09162A;
+  --panel: #111F35;
+  --card: #172843;
+  --border: #243B5A;
+  --fg: #DCF0FF;
+  --muted: #6A90B0;
+  --accent: #00C8D8;
+  --gold: #FFB300;
+  --ok: #3ECF3E;
+  --ok-soft: rgba(62,207,62,.12);
+  --err: #FF4F4F;
+  --err-soft: rgba(255,79,79,.12);
+  --fetch: #00C8D8;
+  --decode: #A570F5;
+  --exec: #FF7043;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:15px;line-height:1.6;
+  background:var(--bg);color:var(--fg);
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2.5rem);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;text-wrap:balance;}
+
+/* PAGE HEADER */
+.page-hdr{max-width:880px;margin:2rem auto 0;text-align:center;padding-bottom:1.75rem;border-bottom:1px solid var(--border);}
+.page-hdr h1{margin:0 0 .4rem;font-size:2rem;}
+.page-hdr p{margin:0;color:var(--muted);}
+.wrap{max-width:880px;margin:0 auto;}
+
+/* PART HEADINGS */
+.part-hdr{display:flex;align-items:center;gap:.9rem;margin:2.5rem 0 1rem;}
+.part-num{
+  width:2.4rem;height:2.4rem;border-radius:50%;
+  background:var(--accent);color:var(--bg);
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1rem;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.part-hdr h2{margin:0;font-size:1.2rem;}
+
+/* CALLOUT */
+.callout{
+  background:rgba(0,200,216,.07);border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0;padding:.7rem 1rem;
+  font-size:.875rem;color:var(--muted);margin-bottom:1.25rem;
+}
+.callout strong{color:var(--fg);}
+
+/* WORD BANK */
+.word-bank{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.25rem;
+}
+.bank-label{
+  font-size:.7rem;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;
+}
+.bank-chips{display:flex;flex-wrap:wrap;gap:.5rem;min-height:2.5rem;}
+
+/* CHIPS */
+.chip{
+  font-family:'Courier Prime',monospace;font-weight:700;font-size:.95rem;
+  padding:.28rem .85rem;border-radius:6px;
+  border:2px solid var(--accent);background:var(--card);color:var(--accent);
+  cursor:pointer;user-select:none;
+  transition:transform .1s,box-shadow .1s,opacity .2s,background .15s;
+  touch-action:manipulation;
+}
+.chip:hover{box-shadow:0 0 0 2px var(--accent);transform:translateY(-1px);}
+.chip.selected{
+  background:rgba(0,200,216,.22);
+  box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(0,200,216,.4);
+}
+.chip.used{opacity:.22;pointer-events:none;cursor:default;}
+
+/* PHASES */
+.phase{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;margin-bottom:.9rem;
+}
+.phase-label{
+  padding:.5rem 1.1rem;
+  font-family:'Space Grotesk',sans-serif;
+  font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+}
+.phase.fetch .phase-label{background:rgba(0,200,216,.12);color:var(--fetch);}
+.phase.decode .phase-label{background:rgba(165,112,245,.12);color:var(--decode);}
+.phase.execute .phase-label{background:rgba(255,112,67,.12);color:var(--exec);}
+
+.step{
+  display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;
+  padding:.65rem 1.1rem;border-top:1px solid var(--border);font-size:.9rem;
+}
+.step-num{
+  width:1.4rem;height:1.4rem;border-radius:50%;
+  background:var(--border);font-size:.7rem;font-weight:700;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+/* DROP ZONES */
+.dz{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:76px;height:2rem;
+  border:2px dashed var(--border);border-radius:6px;
+  font-family:'Courier Prime',monospace;font-weight:700;font-size:.95rem;
+  padding:0 .6rem;cursor:pointer;
+  transition:border-color .15s,background .15s;
+  vertical-align:middle;
+}
+.dz:hover{border-color:rgba(0,200,216,.5);}
+.dz.drag-over{border-color:var(--accent);background:rgba(0,200,216,.14);}
+.dz.has-chip{border-style:solid;border-color:var(--accent);background:var(--card);color:var(--accent);}
+.dz.correct{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);}
+.dz.wrong{border-color:var(--err);background:var(--err-soft);color:var(--err);}
+
+/* BUTTONS */
+.action-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:1.1rem;}
+.btn{
+  font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.9rem;
+  padding:.55rem 1.4rem;border:none;border-radius:7px;cursor:pointer;
+  transition:transform .1s,box-shadow .1s;
+}
+.btn:hover{transform:translateY(-1px);}
+.btn-primary{background:var(--accent);color:var(--bg);}
+.btn-primary:hover{box-shadow:0 4px 14px rgba(0,200,216,.35);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--fg);border-color:var(--muted);box-shadow:none;}
+
+/* SCORE BADGE */
+.score{
+  font-size:.875rem;font-weight:600;
+  padding:.38rem .9rem;border-radius:20px;
+}
+.score.good{background:var(--ok-soft);color:var(--ok);border:1px solid rgba(62,207,62,.4);}
+.score.bad{background:var(--err-soft);color:var(--err);border:1px solid rgba(255,79,79,.4);}
+
+/* ===================== PART 2 ===================== */
+.mem-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;}
+@media(max-width:540px){.mem-grid{grid-template-columns:1fr;}}
+
+.mem-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;
+}
+.mem-card-title{
+  padding:.5rem 1rem;font-size:.7rem;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border);background:var(--card);
+}
+.mem-row{display:flex;border-bottom:1px solid var(--border);}
+.mem-row:last-child{border-bottom:none;}
+.mem-addr{
+  font-family:'Courier Prime',monospace;font-weight:700;color:var(--accent);
+  padding:.4rem 1rem;border-right:1px solid var(--border);min-width:58px;
+}
+.mem-val{font-family:'Courier Prime',monospace;padding:.4rem 1rem;}
+
+/* Initial state */
+.init-state{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;padding:.8rem 1.1rem;margin-bottom:1.5rem;
+  display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;
+}
+.init-label{
+  font-size:.7rem;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);width:100%;
+}
+.reg-badge{
+  font-family:'Courier Prime',monospace;font-size:.875rem;
+  padding:.22rem .7rem;border-radius:6px;
+  background:var(--card);border:1px solid var(--border);
+}
+.reg-badge .reg-n{color:var(--accent);font-weight:700;}
+.reg-badge .reg-v{color:var(--gold);margin-left:.35rem;}
+
+/* Cycle cards */
+.cycle-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;margin-bottom:1rem;
+}
+.cycle-hdr{
+  padding:.6rem 1.1rem;background:var(--card);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.75rem;
+}
+.cycle-hdr h3{margin:0;font-size:1rem;}
+.cycle-pill{
+  font-size:.7rem;font-weight:700;letter-spacing:.07em;
+  padding:.18rem .6rem;border-radius:20px;
+  background:rgba(0,200,216,.14);color:var(--fetch);
+}
+.cycle-body{padding:1rem 1.1rem;}
+
+.reg-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;}
+@media(max-width:520px){.reg-row{grid-template-columns:1fr 1fr;}}
+
+.reg-field{display:flex;flex-direction:column;gap:.3rem;}
+.reg-name{
+  font-family:'Courier Prime',monospace;font-size:.78rem;
+  font-weight:700;color:var(--accent);letter-spacing:.05em;
+}
+.reg-input{
+  font-family:'Courier Prime',monospace;font-size:.875rem;
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:6px;color:var(--fg);padding:.4rem .6rem;
+  width:100%;transition:border-color .15s;
+}
+.reg-input:focus{outline:none;border-color:var(--accent);}
+.reg-input.correct{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);}
+.reg-input.wrong{border-color:var(--err);background:var(--err-soft);color:var(--err);}
+.reg-fb{font-size:.72rem;min-height:1.1em;}
+.reg-fb.ok{color:var(--ok);}
+.reg-fb.err{color:var(--err);}
+
+.foot{text-align:center;padding:2.5rem 0 1rem;color:var(--muted);font-size:.78rem;}
+</style>
+
+<div class="page-hdr">
+  <h1>FDE Cycle Activity</h1>
+  <p>IGCSE Computer Science 0478 &nbsp;·&nbsp; Year 10</p>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== PART 1 ===== -->
+  <div class="part-hdr">
+    <div class="part-num">1</div>
+    <h2>Label the Fetch–Decode–Execute Cycle</h2>
+  </div>
+  <div class="callout">
+    <strong>How to use:</strong> Click a register name from the bank to select it (it will glow), then click an empty box to place it.
+    Click a filled box to remove it and return it to the bank. You can also drag and drop.
+  </div>
+
+  <div class="word-bank">
+    <div class="bank-label">Register / Component Bank — click to select, then click a box to place</div>
+    <div class="bank-chips" id="bank">
+      <span class="chip" id="chip-pc1" data-val="PC" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">PC</span>
+      <span class="chip" id="chip-pc2" data-val="PC" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">PC</span>
+      <span class="chip" id="chip-mar" data-val="MAR" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">MAR</span>
+      <span class="chip" id="chip-mdr" data-val="MDR" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">MDR</span>
+      <span class="chip" id="chip-cir" data-val="CIR" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">CIR</span>
+      <span class="chip" id="chip-cu"  data-val="CU"  draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">CU</span>
+      <span class="chip" id="chip-alu" data-val="ALU" draggable="true" onclick="chipClick(this)" ondragstart="dragStart(event,this)">ALU</span>
+    </div>
+  </div>
+
+  <!-- FETCH PHASE -->
+  <div class="phase fetch">
+    <div class="phase-label">Fetch</div>
+    <div class="step">
+      <span class="step-num">1</span>
+      <span>The address stored in the</span>
+      <span class="dz" id="dz1" data-ans="PC" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+      <span>is copied to the</span>
+      <span class="dz" id="dz2" data-ans="MAR" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <span>The instruction at the address held in the MAR is fetched from memory into the</span>
+      <span class="dz" id="dz3" data-ans="MDR" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <span>The instruction is copied from the MDR into the</span>
+      <span class="dz" id="dz4" data-ans="CIR" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+    </div>
+    <div class="step">
+      <span class="step-num">4</span>
+      <span>The</span>
+      <span class="dz" id="dz5" data-ans="PC" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+      <span>is incremented by 1</span>
+    </div>
+  </div>
+
+  <!-- DECODE PHASE -->
+  <div class="phase decode">
+    <div class="phase-label">Decode</div>
+    <div class="step">
+      <span class="step-num">5</span>
+      <span>The</span>
+      <span class="dz" id="dz6" data-ans="CU" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+      <span>decodes the instruction currently held in the CIR, identifying the opcode and operand</span>
+    </div>
+  </div>
+
+  <!-- EXECUTE PHASE -->
+  <div class="phase execute">
+    <div class="phase-label">Execute</div>
+    <div class="step">
+      <span class="step-num">6</span>
+      <span>The</span>
+      <span class="dz" id="dz7" data-ans="ALU" onclick="dzClick(this)" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dragDrop(event,this)"></span>
+      <span>carries out arithmetic and logical operations as required by the instruction</span>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-primary" onclick="checkPart1()">Check Answers</button>
+    <button class="btn btn-ghost" onclick="resetPart1()">Reset</button>
+    <span id="p1-score" class="score" hidden></span>
+  </div>
+
+  <!-- ===== PART 2 ===== -->
+  <div class="part-hdr" style="margin-top:3rem">
+    <div class="part-num">2</div>
+    <h2>Predict the Register Values</h2>
+  </div>
+  <div class="callout">
+    The tables below show what is stored in memory. For each cycle, write what the four registers contain
+    <strong>immediately after the Fetch phase</strong> has completed. Use the instructions in memory as written
+    (e.g. <code style="color:var(--gold)">LDA 150</code>).
+  </div>
+
+  <div class="mem-grid">
+    <div class="mem-card">
+      <div class="mem-card-title">Program Memory (Instructions)</div>
+      <div class="mem-row"><div class="mem-addr">100</div><div class="mem-val">LDA 150</div></div>
+      <div class="mem-row"><div class="mem-addr">101</div><div class="mem-val">ADD 151</div></div>
+      <div class="mem-row"><div class="mem-addr">102</div><div class="mem-val">HLT</div></div>
+    </div>
+    <div class="mem-card">
+      <div class="mem-card-title">Data Memory (Values)</div>
+      <div class="mem-row"><div class="mem-addr">150</div><div class="mem-val">25</div></div>
+      <div class="mem-row"><div class="mem-addr">151</div><div class="mem-val">17</div></div>
+      <div class="mem-row"><div class="mem-addr">152</div><div class="mem-val">0</div></div>
+    </div>
+  </div>
+
+  <div class="init-state">
+    <div class="init-label">Initial state — before Cycle 1 begins</div>
+    <div class="reg-badge"><span class="reg-n">PC</span><span class="reg-v">100</span></div>
+    <div class="reg-badge"><span class="reg-n">MAR</span><span class="reg-v">–</span></div>
+    <div class="reg-badge"><span class="reg-n">MDR</span><span class="reg-v">–</span></div>
+    <div class="reg-badge"><span class="reg-n">CIR</span><span class="reg-v">–</span></div>
+  </div>
+
+  <!-- CYCLE 1 -->
+  <div class="cycle-card">
+    <div class="cycle-hdr">
+      <h3>Cycle 1</h3>
+      <span class="cycle-pill">After Fetch</span>
+    </div>
+    <div class="cycle-body">
+      <div class="reg-row">
+        <div class="reg-field">
+          <div class="reg-name">MAR</div>
+          <input class="reg-input" id="c1-mar" data-ans="100" placeholder="?">
+          <div class="reg-fb" id="c1-mar-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">MDR</div>
+          <input class="reg-input" id="c1-mdr" data-ans="LDA150" data-display="LDA 150" placeholder="?">
+          <div class="reg-fb" id="c1-mdr-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">CIR</div>
+          <input class="reg-input" id="c1-cir" data-ans="LDA150" data-display="LDA 150" placeholder="?">
+          <div class="reg-fb" id="c1-cir-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">PC</div>
+          <input class="reg-input" id="c1-pc" data-ans="101" placeholder="?">
+          <div class="reg-fb" id="c1-pc-fb"></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="checkCycle(1)">Check</button>
+        <span id="c1-score" class="score" hidden></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CYCLE 2 -->
+  <div class="cycle-card">
+    <div class="cycle-hdr">
+      <h3>Cycle 2</h3>
+      <span class="cycle-pill">After Fetch</span>
+    </div>
+    <div class="cycle-body">
+      <div class="reg-row">
+        <div class="reg-field">
+          <div class="reg-name">MAR</div>
+          <input class="reg-input" id="c2-mar" data-ans="101" placeholder="?">
+          <div class="reg-fb" id="c2-mar-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">MDR</div>
+          <input class="reg-input" id="c2-mdr" data-ans="ADD151" data-display="ADD 151" placeholder="?">
+          <div class="reg-fb" id="c2-mdr-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">CIR</div>
+          <input class="reg-input" id="c2-cir" data-ans="ADD151" data-display="ADD 151" placeholder="?">
+          <div class="reg-fb" id="c2-cir-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">PC</div>
+          <input class="reg-input" id="c2-pc" data-ans="102" placeholder="?">
+          <div class="reg-fb" id="c2-pc-fb"></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="checkCycle(2)">Check</button>
+        <span id="c2-score" class="score" hidden></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CYCLE 3 -->
+  <div class="cycle-card">
+    <div class="cycle-hdr">
+      <h3>Cycle 3</h3>
+      <span class="cycle-pill">After Fetch</span>
+    </div>
+    <div class="cycle-body">
+      <div class="reg-row">
+        <div class="reg-field">
+          <div class="reg-name">MAR</div>
+          <input class="reg-input" id="c3-mar" data-ans="102" placeholder="?">
+          <div class="reg-fb" id="c3-mar-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">MDR</div>
+          <input class="reg-input" id="c3-mdr" data-ans="HLT" data-display="HLT" placeholder="?">
+          <div class="reg-fb" id="c3-mdr-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">CIR</div>
+          <input class="reg-input" id="c3-cir" data-ans="HLT" data-display="HLT" placeholder="?">
+          <div class="reg-fb" id="c3-cir-fb"></div>
+        </div>
+        <div class="reg-field">
+          <div class="reg-name">PC</div>
+          <input class="reg-input" id="c3-pc" data-ans="103" placeholder="?">
+          <div class="reg-fb" id="c3-pc-fb"></div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="checkCycle(3)">Check</button>
+        <span id="c3-score" class="score" hidden></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">IGCSE Computer Science 0478 &nbsp;·&nbsp; Mr Shaw &nbsp;·&nbsp; BISP Year 10</div>
+</div>
+
+<script>
+// =========================================================
+// PART 1 — Click-to-place + HTML5 drag-and-drop
+// =========================================================
+
+let activeChip = null;   // currently selected chip element
+let dragChip   = null;   // chip currently being dragged
+const dzState  = {};     // dzId -> chipEl placed there, or undefined
+
+const ALL_CHIPS = ['chip-pc1','chip-pc2','chip-mar','chip-mdr','chip-cir','chip-cu','chip-alu'];
+const ALL_DZS   = ['dz1','dz2','dz3','dz4','dz5','dz6','dz7'];
+
+// ---- Chip click (select / deselect) ----
+function chipClick(chip) {
+  if (chip.classList.contains('used')) return;
+  if (activeChip === chip) {
+    chip.classList.remove('selected');
+    activeChip = null;
+  } else {
+    if (activeChip) activeChip.classList.remove('selected');
+    activeChip = chip;
+    chip.classList.add('selected');
+  }
+}
+
+// ---- Drop zone click ----
+function dzClick(dz) {
+  if (activeChip) {
+    placeChipInZone(activeChip, dz);
+    activeChip.classList.remove('selected');
+    activeChip = null;
+  } else if (dzState[dz.id]) {
+    // Click filled zone without active chip → remove chip
+    const chip = dzState[dz.id];
+    returnToBank(chip);
+    clearZone(dz);
+  }
+}
+
+// ---- Drag events ----
+function dragStart(e, chip) {
+  dragChip = chip;
+  e.dataTransfer.setData('text/plain', chip.id);
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function dragDrop(e, dz) {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  if (!dragChip) return;
+  placeChipInZone(dragChip, dz);
+  dragChip = null;
+}
+
+// ---- Core placement logic ----
+function placeChipInZone(chip, dz) {
+  // If zone has a chip already, return it
+  if (dzState[dz.id]) returnToBank(dzState[dz.id]);
+
+  // If this chip is in another zone, free that zone
+  const prevDz = findZoneOf(chip);
+  if (prevDz) clearZone(prevDz);
+
+  // Place
+  dzState[dz.id] = chip;
+  dz.textContent = chip.dataset.val;
+  dz.classList.add('has-chip');
+  dz.classList.remove('correct','wrong');
+  chip.classList.add('used');
+  chip.classList.remove('selected');
+}
+
+function clearZone(dz) {
+  dzState[dz.id] = null;
+  dz.textContent = '';
+  dz.className = 'dz';
+  dz.setAttribute('onclick','dzClick(this)');
+  // restore drag attributes
+  dz.setAttribute('ondragover',"event.preventDefault();this.classList.add('drag-over')");
+  dz.setAttribute('ondragleave',"this.classList.remove('drag-over')");
+  dz.setAttribute('ondrop','dragDrop(event,this)');
+}
+
+function returnToBank(chip) {
+  chip.classList.remove('used','selected');
+  document.getElementById('bank').appendChild(chip);
+}
+
+function findZoneOf(chip) {
+  for (const id of ALL_DZS) {
+    if (dzState[id] === chip) return document.getElementById(id);
+  }
+  return null;
+}
+
+// ---- Check Part 1 ----
+function checkPart1() {
+  let correct = 0;
+  for (const id of ALL_DZS) {
+    const dz = document.getElementById(id);
+    const chip = dzState[id];
+    dz.classList.remove('correct','wrong');
+    if (chip) {
+      if (chip.dataset.val === dz.dataset.ans) { dz.classList.add('correct'); correct++; }
+      else dz.classList.add('wrong');
+    }
+  }
+  const badge = document.getElementById('p1-score');
+  badge.hidden = false;
+  badge.textContent = correct + ' / 7 correct';
+  badge.className = 'score ' + (correct === 7 ? 'good' : 'bad');
+}
+
+// ---- Reset Part 1 ----
+function resetPart1() {
+  const bank = document.getElementById('bank');
+  ALL_CHIPS.forEach(id => {
+    const c = document.getElementById(id);
+    c.classList.remove('used','selected');
+    bank.appendChild(c);
+  });
+  if (activeChip) { activeChip.classList.remove('selected'); activeChip = null; }
+  dragChip = null;
+  ALL_DZS.forEach(id => { clearZone(document.getElementById(id)); dzState[id] = null; });
+  document.getElementById('p1-score').hidden = true;
+}
+
+// =========================================================
+// PART 2 — Register value checking
+// =========================================================
+
+function norm(s) { return s.trim().toUpperCase().replace(/\s+/g, ''); }
+
+function checkCycle(n) {
+  const regs = ['mar','mdr','cir','pc'];
+  let correct = 0;
+  regs.forEach(reg => {
+    const input = document.getElementById('c' + n + '-' + reg);
+    const fb    = document.getElementById('c' + n + '-' + reg + '-fb');
+    const ans   = input.dataset.ans;          // normalised answer stored in data attr
+    const disp  = input.dataset.display || ans; // human-readable version for feedback
+
+    input.classList.remove('correct','wrong');
+    fb.className = 'reg-fb';
+    fb.textContent = '';
+
+    const typed = input.value;
+    if (!typed.trim()) { fb.textContent = 'Enter a value'; fb.className = 'reg-fb err'; return; }
+
+    if (norm(typed) === norm(ans)) {
+      input.classList.add('correct');
+      fb.className = 'reg-fb ok';
+      fb.textContent = '✓ Correct';
+      correct++;
+    } else {
+      input.classList.add('wrong');
+      fb.className = 'reg-fb err';
+      fb.textContent = '✗ Expected: ' + disp;
+    }
+  });
+
+  const badge = document.getElementById('c' + n + '-score');
+  badge.hidden = false;
+  badge.textContent = correct + ' / 4 correct';
+  badge.className = 'score ' + (correct === 4 ? 'good' : 'bad');
+}
+
+// Allow Enter key to trigger check on any register input
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  const id = e.target.id; // e.g. "c1-mar"
+  const m = id.match(/^c(\d)-/);
+  if (m) checkCycle(parseInt(m[1]));
+});
+</script>
